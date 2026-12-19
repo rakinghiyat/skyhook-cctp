@@ -2,7 +2,6 @@
 // `Parsed::Malformed`, so the caller can fall back to Hold instead of reverting.
 //
 // The byte offsets were checked field by field against two real Testnet burns.
-#![allow(dead_code)]
 use soroban_sdk::{Address, Bytes, BytesN, Env};
 
 // --- CCTP v2 outer message (Circle's frame) ---
