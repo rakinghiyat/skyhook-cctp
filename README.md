@@ -1,6 +1,7 @@
 <div align="center">
   <img src=".github/banner.png" alt="Skyhook: CCTP hooks on Stellar" width="100%">
   <p>The execution layer for <a href="https://developers.circle.com/cctp">CCTP</a> hooks on <a href="https://stellar.org">Stellar</a>, so USDC does something the moment it lands.</p>
+  <a href="https://github.com/rakinghiyat/skyhook-cctp/actions/workflows/test.yml"><img src="https://github.com/rakinghiyat/skyhook-cctp/actions/workflows/test.yml/badge.svg" alt="tests"></a>
   <a href="https://www.npmjs.com/package/@skyhook-cctp/sdk"><img src="https://img.shields.io/npm/v/@skyhook-cctp/sdk.svg?color=296FFF&label=sdk" alt="npm: sdk"></a>
   <a href="https://www.npmjs.com/package/@skyhook-cctp/relayer"><img src="https://img.shields.io/npm/v/@skyhook-cctp/relayer.svg?color=296FFF&label=relayer" alt="npm: relayer"></a>
   <img src="https://img.shields.io/badge/Circle-CCTP%20v2-16C65C.svg" alt="Circle CCTP v2">
@@ -10,7 +11,23 @@
 
 ---
 
-## What this is
+## What Skyhook does
+
+When you send USDC to Stellar with Circle's CCTP, it arrives and then sits there. Nothing
+else happens, even if the sender wanted it to go somewhere.
+
+Skyhook lets the sender attach an instruction that runs the moment the USDC arrives:
+
+- **Deposit it.** The USDC goes straight into a savings vault for the recipient, in the same
+  transaction. No second step.
+- **Hold it.** If the recipient can't receive USDC yet, it waits safely on-chain. They claim
+  it later, and someone else can pay the fee, so they don't need any XLM.
+
+If anything goes wrong, the money is never lost. It falls back to being held.
+
+[Try the claim page](https://www.skyhookcctp.com/claim) · [Docs](https://www.skyhookcctp.com/docs)
+
+## For developers
 
 Circle's CCTP brings native USDC to Stellar, but it doesn't run hooks. Inside
 `mint_and_forward`, `CctpForwarder` **transfers** the minted USDC to the recipient and never
@@ -22,18 +39,6 @@ Stellar reads it today.
 Skyhook reads that field and runs the instruction inside it. Arriving USDC can go straight into
 a SEP-56 vault, or wait safely on-chain if the recipient can't receive it yet, instead of the
 transfer reverting.
-
-## Install
-
-Both halves are on npm; neither needs a clone.
-
-```bash
-npm install @skyhook-cctp/sdk            # build the instruction and the burn
-npx @skyhook-cctp/relayer <burnTxHash>   # carry one burn through to execution
-```
-
-Then follow the [integration guide](packages/sdk/README.md), which starts with what you need
-to have before the first line of code.
 
 ## Where to go next
 
@@ -47,21 +52,23 @@ to have before the first line of code.
 
 ## How it works
 
-Since the forwarder doesn't call anyone, Skyhook **calls the forwarder** itself.
-`CctpForwarder` is public, so this works.
+```mermaid
+flowchart TB
+    SRC["Sender on another chain"] -->|"1 . burn USDC + instruction"| CIRCLE["Circle<br/>attests the burn"]
+    CIRCLE -->|"2 . attestation"| RELAYER["Relayer<br/>anyone can run one"]
+    RELAYER -->|"3 . Skyhook.execute"| CORE["Skyhook core"]
+    CORE -->|"4 . mint_and_forward"| FWD["CctpForwarder<br/>mints USDC to Skyhook"]
+    CORE -->|"5 . read instruction, call handler"| H{"Handler"}
+    H -->|"Deposit"| VAULT["SEP-56 vault"]
+    H -->|"Hold"| HELD["Held for the recipient<br/>claimed later"]
 
-```
-relayer
-  └─> Skyhook.execute(message, attestation)
-        ├─> CctpForwarder.mint_and_forward(message, attestation)
-        │     forwardRecipient = Skyhook's own address
-        │     └─> USDC minted, transferred into Skyhook's balance
-        ├─> read the instruction at offset 32+L
-        ├─> resolve handler_id through the registry
-        └─> invoke the handler (caught)
+    style CORE stroke-width:2px
 ```
 
-Mint, delivery and execution all happen in **one Soroban invocation**.
+Since the forwarder doesn't call anyone, Skyhook **calls the forwarder** itself (step 4), with
+its own address as `forwardRecipient`. `CctpForwarder` is public, so this works. Steps 3 to 5,
+mint, delivery and execution, all happen in **one Soroban invocation**. The instruction sits at
+offset `32+L` of the hook data, and its `handler_id` is resolved through the registry.
 
 ### When a handler fails
 
@@ -89,6 +96,18 @@ Before calling a handler, the core authorizes exactly one token transfer (this `
 `to`, this `amount`), and the handler makes that transfer inside its own call. If the handler
 panics, the transfer rolls back with it. Paying the handler first wouldn't roll back, and the
 funds would be stuck with a handler that refused them.
+
+## Install
+
+Both halves are on npm; neither needs a clone.
+
+```bash
+npm install @skyhook-cctp/sdk            # build the instruction and the burn
+npx @skyhook-cctp/relayer <burnTxHash>   # carry one burn through to execution
+```
+
+Then follow the [integration guide](packages/sdk/README.md), which starts with what you need
+to have before the first line of code.
 
 ## Instruction format
 

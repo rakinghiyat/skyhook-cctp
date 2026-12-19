@@ -20,7 +20,7 @@ const PAGES = [
     title: "Skyhook",
     description: "The execution layer for CCTP hooks on Stellar.",
     // The root README starts with a banner and badges for GitHub. The site has its own header.
-    dropUntil: /^## What this is/m,
+    dropUntil: /^## What Skyhook does/m,
   },
   {
     slug: "integration",
