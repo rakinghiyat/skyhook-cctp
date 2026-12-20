@@ -1,0 +1,21 @@
+# Weekly update PRs for npm, Cargo and the Actions themselves. Security fixes come as soon as
+# GitHub publishes an advisory, if Dependabot security updates are on in the repo settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
