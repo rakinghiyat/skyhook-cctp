@@ -12,7 +12,7 @@ doctest = false
 soroban-sdk = { workspace = true }
 # Only needed to validate a strkey before handing it to Address::from_string_bytes, which
 # panics on anything invalid. Same reason skyhook-core depends on it.
-stellar-strkey = { version = "0.0.16", default-features = false }
+stellar-strkey = { version = "1.0.1", default-features = false }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
