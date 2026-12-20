@@ -1,4 +1,4 @@
-# Runs the contract and JavaScript tests on every push and pull request.
+# Runs the tests and both builds that ship (contract wasm, the website) on every push and PR.
 name: test
 
 on:
@@ -14,6 +14,18 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       - run: cargo test --workspace
 
+  # What actually deploys is the wasm. reference-vault only builds through the Stellar CLI
+  # (OpenZeppelin turns on spec shaking), so plain cargo build is not enough.
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target wasm32v1-none
+      - run: |
+          curl -sSL https://github.com/stellar/stellar-cli/releases/download/v27.1.0/stellar-cli-27.1.0-x86_64-unknown-linux-gnu.tar.gz | sudo tar -xz -C /usr/local/bin stellar
+          stellar --version
+      - run: stellar contract build
+
   js:
     runs-on: ubuntu-latest
     steps:
@@ -24,3 +36,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test --workspaces --if-present
+      # Also regenerates /docs from the READMEs, so a broken README fails here, not on Vercel.
+      - run: npm run build --workspace @skyhook/web
