@@ -9,6 +9,10 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    # Majors like fumadocs 17 need code changes, so they are planned, not merged weekly.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   # Major soroban-sdk bumps mean redeploying every contract, so they are planned, not merged weekly.
   - package-ecosystem: cargo
