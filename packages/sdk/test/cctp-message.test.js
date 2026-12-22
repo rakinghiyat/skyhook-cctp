@@ -1,21 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { parseCctpMessage, isFinalized } from "../src/index.js";
+import { readFileSync } from "node:fs";
+import { parseCctpMessage, isFinalized, buildInstruction, toHex } from "../src/index.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const captured = path.join(here, "..", "scripts", ".gate-attestation-2-result.json");
+// Circle's API response for a real Testnet burn: 1 USDC from Arc to Hold, 2026-12-19, burn
+// 0xf161ca8d…8c38, executed on Stellar in d9fcce0c…f2a4. Public data, so it lives in git and
+// these tests run in CI too.
+const fixture = JSON.parse(readFileSync(new URL("./fixtures/arc-hold-burn.json", import.meta.url), "utf8"));
+const RECIPIENT = "GAQBGO4CX33NSYXHGMVRAMPQVC427H7LQFOCTTOZNBEQOB5LC5GKX3JF";
 
-// The fixtures are real Testnet messages, kept out of git. Skip when they're missing, since a
-// fresh clone has none and a fake fixture would defeat the point.
-const skip = existsSync(captured)
-  ? false
-  : "no captured attestation available (run a burn first)";
-
-test("recovers the addresses Circle's API returns as null", { skip }, () => {
-  const fixture = JSON.parse(readFileSync(captured, "utf8"));
+test("recovers the addresses Circle's API returns as null", () => {
   const api = fixture.decodedMessage;
   const parsed = parseCctpMessage(fixture.message);
 
@@ -33,8 +27,7 @@ test("recovers the addresses Circle's API returns as null", { skip }, () => {
   assert.match(parsed.body.mintRecipientStrkey, /^C[A-Z0-9]{55}$/);
 });
 
-test("agrees with Circle's own decoding of the fields it does return", { skip }, () => {
-  const fixture = JSON.parse(readFileSync(captured, "utf8"));
+test("agrees with Circle's own decoding of the fields it does return", () => {
   const api = fixture.decodedMessage;
   const parsed = parseCctpMessage(fixture.message);
 
@@ -48,17 +41,17 @@ test("agrees with Circle's own decoding of the fields it does return", { skip },
   assert.equal(parsed.body.hookData, api.decodedMessageBody.hookData);
 });
 
-test("reads the Skyhook instruction out of the hook data", { skip }, () => {
-  const fixture = JSON.parse(readFileSync(captured, "utf8"));
+test("reads the Skyhook instruction out of the hook data", () => {
   const parsed = parseCctpMessage(fixture.message);
 
   assert.ok(parsed.hook, "hook frame should parse");
   assert.match(parsed.hook.forwardRecipient, /^C[A-Z0-9]{55}$/);
   assert.equal(parsed.hook.version, 0);
+  // The exact bytes the SDK builds for a Hold to this recipient.
+  assert.equal(parsed.hook.instruction, toHex(buildInstruction(RECIPIENT, 2)));
 });
 
-test("recognises a finalized message", { skip }, () => {
-  const fixture = JSON.parse(readFileSync(captured, "utf8"));
+test("recognises a finalized message", () => {
   const parsed = parseCctpMessage(fixture.message);
   assert.equal(isFinalized(parsed), parsed.finalityThresholdExecuted >= 2000);
 });
