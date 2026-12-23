@@ -44,6 +44,6 @@
     "@stellar/stellar-sdk": "^17.0.1"
   },
   "devDependencies": {
-    "viem": "^2.21.0"
+    "viem": "^2.58.14"
   }
 }
