@@ -71,3 +71,11 @@ test("round-trips through our own parser", () => {
   assert.equal(parsed.forwardRecipient, G_ADDRESS);
   assert.equal(parsed.instruction, "0x01020304");
 });
+
+test("parses what buildHookData returns, without wrapping it in a Buffer first", () => {
+  // buildHookData returns a plain Uint8Array, so that is what a caller will pass straight in.
+  const hook = buildHookData(C_ADDRESS, Uint8Array.from([1, 2, 3, 4]));
+  const parsed = parseHookData(hook);
+  assert.equal(parsed.forwardRecipient, C_ADDRESS);
+  assert.equal(parsed.instruction, "0x01020304");
+});

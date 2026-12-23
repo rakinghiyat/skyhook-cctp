@@ -89,6 +89,11 @@ export function parseCctpMessage(messageHex) {
  * then whatever the integrator appended (for us, the Skyhook instruction).
  */
 export function parseHookData(hookData) {
+  // buildHookData returns a plain Uint8Array, but the reads below need Buffer methods.
+  // Wrapping shares the same memory, so nothing is copied.
+  if (!Buffer.isBuffer(hookData)) {
+    hookData = Buffer.from(hookData.buffer, hookData.byteOffset, hookData.byteLength);
+  }
   if (hookData.length < 32) return null;
   const magicAllZero = hookData.subarray(0, 24).every((b) => b === 0);
   const version = u32(hookData, 24);
