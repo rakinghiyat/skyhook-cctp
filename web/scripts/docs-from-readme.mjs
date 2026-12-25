@@ -17,7 +17,7 @@ const PAGES = [
   {
     slug: "index",
     from: "README.md",
-    title: "Skyhook",
+    title: "Docs",
     description: "The execution layer for CCTP hooks on Stellar.",
     // The root README starts with a banner and badges for GitHub. The site has its own header.
     dropUntil: /^## What Skyhook does/m,
