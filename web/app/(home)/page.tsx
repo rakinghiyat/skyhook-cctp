@@ -9,6 +9,13 @@ export const metadata = {
   title: { absolute: 'Skyhook: CCTP hooks on Stellar' },
   description:
     'The execution layer for CCTP hooks on Stellar, so USDC does something the moment it lands.',
+  // The brand banner, cropped to 1200x630, so a shared link shows a preview.
+  openGraph: {
+    title: 'Skyhook: CCTP hooks on Stellar',
+    description: 'The execution layer for CCTP hooks on Stellar, so USDC does something the moment it lands.',
+    images: '/og.png',
+  },
+  twitter: { card: 'summary_large_image', images: '/og.png' },
 };
 
 export default function Home() {
