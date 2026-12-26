@@ -1,6 +1,15 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
 export const appName = 'Skyhook';
+
+// The site's own address, for Open Graph images, robots.txt and the sitemap.
+// Vercel sets `VERCEL_PROJECT_PRODUCTION_URL` to the production domain, even in previews.
+// `NEXT_PUBLIC_SITE_URL` overrides it for other hosts.
+export const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'http://localhost:3000');
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
 export const docsContentRoute = '/llms.mdx/docs';
