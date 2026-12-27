@@ -38,3 +38,4 @@ jobs:
       - run: npm test --workspaces --if-present
       # Also regenerates /docs from the READMEs, so a broken README fails here, not on Vercel.
       - run: npm run build --workspace @skyhook/web
+      - run: npm run types:check --workspace @skyhook/web
