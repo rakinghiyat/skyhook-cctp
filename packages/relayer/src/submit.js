@@ -29,7 +29,6 @@ export async function submitExecute({
 }) {
   const server = new rpc.Server(rpcUrl);
   const keypair = Keypair.fromSecret(secretKey);
-  const account = await server.getAccount(keypair.publicKey());
   log(`submitting from ${keypair.publicKey()}`);
 
   const contract = new Contract(coreId);
@@ -39,46 +38,74 @@ export async function submitExecute({
     hexToScvBytes(attestation)
   );
 
-  const built = new TransactionBuilder(account, {
-    fee: BASE_FEE,
-    networkPassphrase,
-  })
-    .addOperation(operation)
-    .setTimeout(60)
-    .build();
+  // The rent a transaction owes can rise between simulation and inclusion, and then it fails
+  // with INSUFFICIENT_REFUNDABLE_FEE (seen on Testnet, 2026-12-31). A failed transaction uses no
+  // CCTP nonce, so simulating again and resending is safe. Any other failure stops here.
+  for (let attempt = 1; ; attempt++) {
+    // Fetched each time: a failed transaction still uses up the sequence number.
+    const account = await server.getAccount(keypair.publicKey());
+    const built = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase,
+    })
+      .addOperation(operation)
+      .setTimeout(60)
+      .build();
 
-  const simulated = await server.simulateTransaction(built);
-  if (rpc.Api.isSimulationError(simulated)) {
-    throw new Error(explainSimulationError(simulated.error));
+    const simulated = await server.simulateTransaction(built);
+    if (rpc.Api.isSimulationError(simulated)) {
+      throw new Error(explainSimulationError(simulated.error));
+    }
+    log(`  simulated; min resource fee ${simulated.minResourceFee}`);
+
+    const prepared = rpc.assembleTransaction(built, simulated).build();
+    prepared.sign(keypair);
+
+    const sent = await server.sendTransaction(prepared);
+    if (sent.status === "ERROR") {
+      throw new Error(`submission rejected: ${JSON.stringify(sent.errorResult)}`);
+    }
+    log(`  submitted ${sent.hash}, waiting for confirmation`);
+
+    // We confirm through Horizon, not the RPC's getTransaction, for two reasons:
+    //
+    //   - getTransaction parses XDR meta, and an older SDK fails with "Bad union switch" on a
+    //     transaction that actually succeeded.
+    //   - it can hang past our timeout.
+    //
+    // Horizon returns plain JSON with a `successful` flag; 404 means "not yet". Calling a success
+    // a failure is the worst case here, since an operator would resubmit.
+    const outcome = await confirmViaHorizon({ horizonUrl, hash: sent.hash, log });
+    if (!outcome) {
+      throw new Error(
+        `submitted ${sent.hash} but could not confirm it within the timeout. Check ` +
+          `https://stellar.expert/explorer/testnet/tx/${sent.hash} before resubmitting, ` +
+          `it may well have succeeded`
+      );
+    }
+    if (outcome.successful) return sent.hash;
+
+    if (isRefundableFeeShortfall(outcome.resultXdr) && attempt < MAX_ATTEMPTS) {
+      log(`  ${sent.hash} failed: rent rose after simulation, simulating again`);
+      continue;
+    }
+    throw new Error(`transaction ${sent.hash} failed on-chain`);
   }
-  log(`  simulated; min resource fee ${simulated.minResourceFee}`);
+}
 
-  const prepared = rpc.assembleTransaction(built, simulated).build();
-  prepared.sign(keypair);
+const MAX_ATTEMPTS = 3;
 
-  const sent = await server.sendTransaction(prepared);
-  if (sent.status === "ERROR") {
-    throw new Error(`submission rejected: ${JSON.stringify(sent.errorResult)}`);
-  }
-  log(`  submitted ${sent.hash}, waiting for confirmation`);
-
-  // We confirm through Horizon, not the RPC's getTransaction, for two reasons:
-  //
-  //   - getTransaction parses XDR meta, and an older SDK fails with "Bad union switch" on a
-  //     transaction that actually succeeded.
-  //   - it can hang past our timeout.
-  //
-  // Horizon returns plain JSON with a `successful` flag; 404 means "not yet". Calling a success
-  // a failure is the worst case here, since an operator would resubmit.
-  const confirmed = await confirmViaHorizon({ horizonUrl, hash: sent.hash, log });
-  if (!confirmed) {
-    throw new Error(
-      `submitted ${sent.hash} but could not confirm it within the timeout. Check ` +
-        `https://stellar.expert/explorer/testnet/tx/${sent.hash} before resubmitting, ` +
-        `it may well have succeeded`
+/** True when a failed transaction's result says it ran short of refundable (rent) fee. */
+export function isRefundableFeeShortfall(resultXdr) {
+  try {
+    const { result } = xdr.TransactionResult.fromXDR(resultXdr, "base64");
+    const op = result.type === "txFailed" ? result.results?.[0] : undefined;
+    return (
+      op?.tr?.invokeHostFunctionResult?.type === "invokeHostFunctionInsufficientRefundableFee"
     );
+  } catch {
+    return false;
   }
-  return sent.hash;
 }
 
 async function confirmViaHorizon({ horizonUrl, hash, timeoutMs = 90_000, log }) {
@@ -93,17 +120,15 @@ async function confirmViaHorizon({ horizonUrl, hash, timeoutMs = 90_000, log }) 
       clearTimeout(t);
       if (res.status === 200) {
         const body = await res.json();
-        if (body.successful) return true;
-        throw new Error(`transaction ${hash} failed on-chain`);
+        return { successful: body.successful, resultXdr: body.result_xdr };
       }
       // 404 means Horizon has not ingested it yet.
-    } catch (err) {
-      if (err.message?.includes("failed on-chain")) throw err;
+    } catch {
       // Network hiccup, keep waiting.
     }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  return false;
+  return null;
 }
 
 /**
