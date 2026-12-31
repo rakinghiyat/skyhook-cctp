@@ -76,3 +76,57 @@ test("stops as soon as the attestation is complete", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("asks the right URL and does not wait when the attestation is already complete", async () => {
+  const urls = [];
+  const waits = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    urls.push(url);
+    return { status: 200, json: async () => ({ messages: [{ status: "complete" }] }) };
+  };
+
+  try {
+    await awaitAttestation({
+      api: "https://example.invalid",
+      sourceDomain: 26,
+      burnTxHash: "0xdead",
+      log: () => {},
+      wait: async (ms) => waits.push(ms),
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.deepEqual(urls, ["https://example.invalid/v2/messages/26?transactionHash=0xdead"]);
+  assert.deepEqual(waits, []);
+});
+
+test("backs off and keeps polling when Circle rate-limits it", async () => {
+  const logs = [];
+  const waits = [];
+  let calls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls++;
+    return calls === 1
+      ? { status: 429, json: async () => ({ error: "Too Many Requests" }) }
+      : { status: 200, json: async () => ({ messages: [{ status: "complete" }] }) };
+  };
+
+  try {
+    const msg = await awaitAttestation({
+      api: "https://example.invalid",
+      sourceDomain: 26,
+      burnTxHash: "0xdead",
+      log: (m) => logs.push(m),
+      wait: async (ms) => waits.push(ms),
+    });
+    assert.equal(msg.status, "complete");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.ok(logs.includes("  rate limited by Circle, backing off"));
+  assert.deepEqual(waits, [2000], "one wait, the first step of the schedule");
+});
