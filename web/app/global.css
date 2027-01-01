@@ -2,6 +2,19 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
+/* The Guarantees pictures play on hover with a mouse, and when centred on screen on touch. A
+ * tablet is as wide as `md` but cannot hover, so width alone is not enough. */
+@custom-variant pointer (@media (min-width: 768px) and (hover: hover));
+/* Two blocks, not one comma list: Tailwind 4 compiles `(a), (b)` into an empty selector. */
+@custom-variant touch {
+  @media (max-width: 767px) {
+    @slot;
+  }
+  @media (hover: none) {
+    @slot;
+  }
+}
+
 /* The brand colours, sampled from the logo: the hook is #296FFF, the ball runs #16C65C →
    #2AD46B, and the banner is #343ECE. Blue is for actions, green for confirmation. */
 :root {
@@ -172,24 +185,10 @@ html > body[data-scroll-locked] {
   }
 }
 
-/* The docs sidebar's social links.
- *
- * Fumadocs wraps them in one full-width box (236px around two 30px icons). There's no slot for
- * it, so `:has()` finds it through the class on the X icon.
- *
- * Keep the `>` in `:has(> a > …)`. Without it, every ancestor div matches and loses its frame. */
-#nd-sidebar div:has(> a > .skyhook-social) {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  gap: 0.625rem;
-  justify-content: flex-end;
-}
-
-#nd-sidebar div:has(> a > .skyhook-social) > a {
-  border: 1px solid var(--color-fd-border);
-  background-color: color-mix(in oklab, var(--color-fd-secondary) 50%, transparent);
-  border-radius: var(--radius-lg);
+/* The phone drawer draws a rule above its footer, which only holds X and GitHub. No slot for it,
+ * so `:has()` finds the wrapper through their class. Keep the `>`, or every ancestor matches. */
+div:has(> .docs-sidebar-socials) {
+  border-top: 0;
 }
 
 /* The vertical rail's highlight: one pass down the column, then a pause.
@@ -206,4 +205,68 @@ html > body[data-scroll-locked] {
   100% {
     top: 100%;
   }
+}
+
+/* The reading progress in "On this page" (line, dot and active heading, and the phone popover's
+   ring) in the landing page's blue rather than the neutral theme's black and white. Scoped to the
+   TOC, so Fumadocs' other primary-coloured parts keep their look. */
+#nd-toc,
+[data-toc-popover] {
+  --color-fd-primary: #155dfc;
+}
+.dark #nd-toc,
+.dark [data-toc-popover] {
+  --color-fd-primary: #4c8dff;
+}
+/* On phones the TOC is a popover under the header; its progress ring draws in currentColor. */
+[data-toc-popover-trigger] > svg:first-child {
+  color: var(--color-fd-primary);
+}
+
+/* Clicking a heading in "On this page" glides there, like the landing page's section links
+   (native smooth scrolling, the same speed as scrollIntoView). Docs only: #nd-toc is theirs. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#nd-toc) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The landing and claim pages (components/landing, the footer, the 404) paint with these, so
+   one place sets both themes. Light is the original palette; dark takes the docs' dark colours. */
+:root {
+  --p2-bg: #f9fafb;
+  --p2-card: #ffffff;
+  --p2-surface: #ffffff; /* header once scrolled, footer */
+  --p2-ink: #141a3a;
+  --p2-muted: #636363;
+  --p2-soft: #4b5563;
+  --p2-faint: #9ca3af;
+  --p2-line: #e5e7eb;
+  --p2-line-strong: #d1d5db;
+  --p2-line-soft: #f3f4f6;
+  --p2-btn: #141a3a;
+  --p2-btn-hover: #454b6e;
+  --p2-on-btn: #ffffff;
+  --p2-accent: #155dfc;
+  --p2-node-sub: #6b7280;
+  --p2-node-icon: #374151;
+}
+.dark {
+  /* The docs' own dark colours (Fumadocs' neutral theme), so both sides of the site match. */
+  --p2-bg: var(--color-fd-background);
+  --p2-card: var(--color-fd-card);
+  --p2-surface: var(--color-fd-background);
+  --p2-ink: var(--color-fd-foreground);
+  --p2-muted: var(--color-fd-muted-foreground);
+  --p2-soft: var(--color-fd-muted-foreground);
+  --p2-faint: hsl(0, 0%, 45%);
+  --p2-line: hsl(0, 0%, 17%);
+  --p2-line-strong: hsl(0, 0%, 24%);
+  --p2-line-soft: hsl(0, 0%, 13%);
+  --p2-btn: var(--color-fd-foreground);
+  --p2-btn-hover: hsl(0, 0%, 78%);
+  --p2-on-btn: var(--color-fd-background);
+  --p2-accent: #4c8dff;
+  --p2-node-sub: hsl(0, 0%, 58%);
+  --p2-node-icon: hsl(0, 0%, 80%);
 }

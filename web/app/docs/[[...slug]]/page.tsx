@@ -1,5 +1,6 @@
 import { source } from '@/lib/source';
-import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
+import ThemeToggle from '@/components/ui/theme-toggle';
+import DocsSocials from '@/components/ui/docs-socials';
 import {
   DocsBody,
   DocsDescription,
@@ -24,7 +25,14 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       toc={page.data.toc}
       full={page.data.full}
       // Above "On this page", using Fumadocs' own `header` slot, so no CSS is needed.
-      tableOfContent={{ header: <ThemeSwitch className="-mt-4 mb-3 w-fit" /> }}
+      tableOfContent={{
+        header: (
+          <div className="-mt-4 mb-3 flex items-center gap-[18px]">
+            <DocsSocials />
+            <ThemeToggle />
+          </div>
+        ),
+      }}
     >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>

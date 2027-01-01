@@ -24,9 +24,32 @@ function MermaidContent({ chart }: { chart: string }) {
   const { resolvedTheme } = useTheme();
   const { default: mermaid } = use(once('mermaid', () => import('mermaid')));
 
+  // The `base` theme with our blue, not mermaid's default lavender, so the diagrams match the
+  // landing page. Light: #155DFC on a pale blue fill. Dark: a lighter blue that reads on slate.
+  const dark = resolvedTheme === 'dark';
   mermaid.initialize({
     startOnLoad: false,
-    theme: resolvedTheme === 'dark' ? 'dark' : 'default',
+    theme: 'base',
+    themeVariables: dark
+      ? {
+          darkMode: true,
+          background: 'transparent',
+          primaryColor: '#0F1B3D',
+          primaryBorderColor: '#4C8DFF',
+          primaryTextColor: '#E5E7EB',
+          lineColor: '#4C8DFF',
+          textColor: '#E5E7EB',
+          edgeLabelBackground: '#0B1224',
+        }
+      : {
+          background: 'transparent',
+          primaryColor: '#EEF4FF',
+          primaryBorderColor: '#155DFC',
+          primaryTextColor: '#141A3A',
+          lineColor: '#155DFC',
+          textColor: '#141A3A',
+          edgeLabelBackground: '#FFFFFF',
+        },
   });
 
   const { svg } = use(

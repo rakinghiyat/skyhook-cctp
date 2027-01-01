@@ -5,7 +5,7 @@
 //
 // The content is the fallback ladder, since the main promise is that money doesn't disappear
 // when something goes wrong.
-const FEATURES = [
+export const FEATURES = [
   {
     title: 'Executed on arrival',
     icon: (
