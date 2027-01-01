@@ -127,7 +127,8 @@ export type NodeProps = {
   label: string;
   sub: string;
   icon?: Icon;
-  // mono: a black one-colour mark, turned white in dark mode.
+  // mono: a black one-colour mark with a white twin (`-white.svg`) drawn in dark mode. Two files, not
+  // a CSS `invert`: iOS Safari ignores CSS filters on an SVG <image>.
   img?: { src: string; w: number; h: number; mono?: boolean };
   lit?: boolean;
   dim?: boolean;
@@ -150,7 +151,12 @@ export function Node({ box, w = W, label, sub, icon: I, img, lit, dim }: NodePro
           strokeWidth={lit ? 0.9 : 0.75}
         />
         {I && <I x={8} y={8} width={12} height={12} strokeWidth={1.5} style={{ color: lit ? '#155DFC' : 'var(--p2-node-icon)' }} />}
-        {img && <image className={img.mono ? 'dark:invert' : undefined} href={img.src} x={14 - img.w / 2} y={14 - img.h / 2} width={img.w} height={img.h} />}
+        {img && (
+          <image className={img.mono ? 'dark:hidden' : undefined} href={img.src} x={14 - img.w / 2} y={14 - img.h / 2} width={img.w} height={img.h} />
+        )}
+        {img?.mono && (
+          <image className="hidden dark:inline" href={img.src.replace('.svg', '-white.svg')} x={14 - img.w / 2} y={14 - img.h / 2} width={img.w} height={img.h} />
+        )}
         <text x={27} y={12.6} fontSize={8.2} fontWeight={600} style={{ fill: 'var(--p2-ink)' }} letterSpacing={0.05}>
           {label}
         </text>

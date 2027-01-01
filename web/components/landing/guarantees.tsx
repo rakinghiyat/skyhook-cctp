@@ -329,7 +329,7 @@ export default function Guarantees() {
                 <Picture route={ROUTES[i]} i={i}>
                   {PICTURES[i]}
                 </Picture>
-                <div className={`${dmSans.className} space-y-2 md:space-y-3`}>
+                <div className={`${dmSans.className} order-first space-y-2 md:space-y-3 lg:order-none`}>
                   <div className="flex items-center gap-2">
                     <span aria-hidden="true" className="inline-block h-3.5 w-px rounded-full bg-blue-600" />
                     <span className="text-[13px] font-semibold uppercase tracking-[0.14em] text-(--p2-muted)">
