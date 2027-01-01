@@ -16,7 +16,15 @@ export const metadata: Metadata = {
   title: { default: 'Skyhook', template: '%s | Skyhook' },
   description:
     'The execution layer for CCTP hooks on Stellar, so USDC does something the moment it lands.',
-  icons: { icon: '/favicon.png' },
+  // The v2 mark: SVG for browsers that take it, .ico (16/32/48) for the rest, and a 180px PNG on
+  // white for iOS home screens. From brand/v2/favicon.
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
