@@ -38,8 +38,9 @@ stellar keys secret my-relayer
 ```
 
 Leave room in it: an invocation against contracts that have gone cold pays to restore them from
-archive. Measured cold runs have cost 1.2 to 2.7 XLM. Warm is far cheaper, and varies with how
-much the instruction touches: 0.0089846 XLM for a Deposit through a vault, 0.0017 for a claim.
+archive. Measured cold runs have cost 1.2 to 6.4 XLM, with Deposit at the top of that range, so
+keep at least 10 XLM in it. Warm is far cheaper, and varies with how much the instruction
+touches: 0.0089846 XLM for a Deposit through a vault, 0.0017 for a claim.
 
 **Two tools.** Step 2 signs a transaction on the source chain, so you need a wallet library. The
 examples below use [viem](https://viem.sh). Step 4 reads balances with the
